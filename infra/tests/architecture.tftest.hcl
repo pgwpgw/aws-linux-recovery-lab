@@ -83,3 +83,25 @@ run "network_isolation" {
     error_message = "Spread the app across two zones, with four distinct /24 subnets."
   }
 }
+
+run "listener_and_asg_share_target_group" {
+  command = plan
+
+  # Give only this target group a known ARN before an actual deployment.
+  override_resource {
+    target          = aws_lb_target_group.app
+    override_during = plan
+    values = {
+      arn = "arn:aws:elasticloadbalancing:ap-northeast-2:123456789012:targetgroup/lab/0123456789abcdef"
+    }
+  }
+
+  assert {
+    condition = (
+      one(aws_lb_listener.http.default_action).type == "forward" &&
+      one(aws_lb_listener.http.default_action).target_group_arn == aws_lb_target_group.app.arn &&
+      one(aws_autoscaling_group.app.target_group_arns) == aws_lb_target_group.app.arn
+    )
+    error_message = "The HTTP listener must forward to the same target group that the ASG registers instances in."
+  }
+}
