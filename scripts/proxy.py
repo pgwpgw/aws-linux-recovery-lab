@@ -1,5 +1,6 @@
 """Send paired requests through HAProxy while the release on A is broken."""
 import argparse
+from contextlib import contextmanager
 import csv
 import http.client
 from pathlib import Path
@@ -68,31 +69,37 @@ def one_run(run, active_dir, port, phases, probes):
         time.sleep(max(0, changed + size / 10 - time.monotonic()))
 
 
+@contextmanager
+def running_proxy(root, a, b, config_text=None):
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    template = Template(config_text or (ROOT / "lab/haproxy.cfg.in").read_text())
+    config = root / "haproxy.cfg"
+    config.write_text(template.substitute(A=a, B=b, FRONT=port))
+    with subprocess.Popen(["haproxy", "-db", "-f", str(config)],
+                          stdout=sys.stderr) as proc:
+        try:
+            wait_for_listener(proc, port)
+            yield port
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+
+
 def conduct(runs, *, phases=PHASES, probes=PROBES, config_text=None):
     with tempfile.TemporaryDirectory(prefix="recovery-") as tmp:
         root = Path(tmp)
         with worker(root / "A") as a, worker(root / "B") as b:
-            with socket.socket() as sock:
-                sock.bind(("127.0.0.1", 0))
-                port = sock.getsockname()[1]
-            template = Template(config_text or (ROOT / "lab/haproxy.cfg.in").read_text())
-            config = root / "haproxy.cfg"
-            config.write_text(template.substitute(A=a, B=b, FRONT=port))
-            with subprocess.Popen(["haproxy", "-db", "-f", str(config)],
-                                  stdout=sys.stderr) as proc:
-                try:
-                    wait_for_listener(proc, port)
-                    for run in range(1, runs + 1):
-                        # Move the failure relative to the 500 ms health check timer.
-                        time.sleep(0.11)
-                        yield from one_run(run, root / "A", port, phases, probes)
-                finally:
-                    if proc.poll() is None:
-                        proc.terminate()
-                        try:
-                            proc.wait(timeout=3)
-                        except subprocess.TimeoutExpired:
-                            proc.kill()
+            with running_proxy(root, a, b, config_text) as port:
+                for run in range(1, runs + 1):
+                    # Move the failure relative to the 500 ms health check timer.
+                    time.sleep(0.11)
+                    yield from one_run(run, root / "A", port, phases, probes)
 
 
 if __name__ == "__main__":
