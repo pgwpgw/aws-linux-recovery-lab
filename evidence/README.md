@@ -29,4 +29,14 @@
 
 환경은 Debian 13, Python 3.12.16, HAProxy 3.0.11, Terraform 1.12.2다. AI 실습에서만 scikit-learn 1.8.0을 추가했다. 서버와 HAProxy는 같은 호스트의 루프백 포트를 썼다.
 
-AWS 공급자가 Unix 소켓을 열지 못해 전체 인프라의 `terraform validate`가 [시작 단계에서 실패했다](aws-provider.txt). 부팅 모듈은 별도로 확인했다. 임시 로컬 모형으로 리소스의 필드와 자료형을 대조해 [설계 조건 5개](schema-only.txt)를 확인했다. 모형은 공급자의 자체 검증을 수행하지 않으므로 이 결과로 실제 AWS 구성을 검증했다고 볼 수 없다. [GitHub Actions](../.github/workflows/checks.yml)에 전체 구성 검사와 모의 계획을 설정했지만 실행 결과는 아직 없다. 실계정 조회, AWS 배포, ASG 교체, GPU와 Kubernetes는 검증하지 않았다.
+### 로컬에서 멈춘 검사를 GitHub에서 다시 실행했다
+
+PDF에 기록한 첫 시도에서는 AWS 공급자가 Unix 소켓을 열지 못해 [전체 구성 검사에 실패했다](aws-provider.txt). 부팅 모듈과 [리소스 필드를 대조한 로컬 모형](schema-only.txt)은 따로 확인했다. 공급자 자체가 시작되지 않았기 때문에 이 두 결과만으로는 전체 구성이 유효한지 알 수 없었다.
+
+[GitHub Actions 첫 실행](https://github.com/pgwpgw/aws-linux-recovery-lab/actions/runs/49226957902)에서 같은 코드를 Ubuntu 환경에 올려 다시 검사했다.
+
+- [구성 검사](https://github.com/pgwpgw/aws-linux-recovery-lab/actions/runs/49226957902/job/151441542277)에서 AWS 공급자 6.20.0이 설치됐고 `terraform -chdir=infra validate`가 통과했다. 모의 계획 5개와 부팅 모듈 테스트 2개, Python 테스트 25개도 통과했다.
+- [HAProxy 재실행](https://github.com/pgwpgw/aws-linux-recovery-lab/actions/runs/49226957902/job/151441542597)에서는 두 회차에 걸쳐 경로별로 120건씩 보냈다. 503은 `/livez` 기준 30건, `/readyz` 기준 7건이었다. 로컬의 다섯 회차와는 별도 집계다.
+- [CPU 모델 검사](https://github.com/pgwpgw/aws-linux-recovery-lab/actions/runs/49226957902/job/151441542441)에서는 7만 넣으면 통과하던 v4가 3을 8로 판정해 교체를 막았다. 나머지 손글씨 396장 중 339장을 맞힌 결과도 로컬과 같았다.
+
+실제 AWS 계정에 자원을 만들거나 서버가 교체되는 과정은 확인하지 않았다. GPU와 Kubernetes도 이 실습에서 사용하지 않았다.

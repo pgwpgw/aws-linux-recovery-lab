@@ -13,7 +13,7 @@ $ bash scripts/inspect.sh
 
 상태 검사에 첫 번째 주소를 쓰면 서버가 멀쩡해 보인다. 그 사이에 사용자가 첫 화면을 열면 오류를 만난다. 파일을 고치는 동안 다른 서버로 요청을 돌릴 수 있을지 실험했다.
 
-[전체 과정 PDF](docs/recovery-lab.pdf) · [명령과 원본 기록](evidence/README.md) · [AWS 배포와 정리 절차](docs/aws-runbook.md)
+[전체 과정 PDF](docs/recovery-lab.pdf) · [명령과 원본 기록](evidence/README.md) · [GitHub 실행 결과](https://github.com/pgwpgw/aws-linux-recovery-lab/actions/runs/49226957902) · [AWS 배포와 정리 절차](docs/aws-runbook.md)
 
 ## 1. 재시작하기 전에 파일부터 봤다
 
@@ -73,4 +73,4 @@ make thresholds          # HAProxy에서 실패 횟수 1·2·3 비교
 make package-check       # 일반 사용자로 Terraform 부팅 파일과 잘못된 입력 검사
 ```
 
-[모델 실험](docs/model.md)은 별도의 Python 환경을 사용한다. [자동 검사 설정](.github/workflows/checks.yml)에는 AWS에 배포하는 명령이 없다. 로컬에서 확인한 검사와 실행하지 못한 검사는 [검증 기록](evidence/README.md)에 나눠 적었다.
+[모델 실험](docs/model.md)은 별도의 Python 환경을 사용한다. [자동 검사 설정](.github/workflows/checks.yml)에는 AWS에 배포하는 명령이 없다. 로컬에서 막혔던 Terraform 전체 구성 검사는 GitHub에서 통과했다. [검증 기록](evidence/README.md)에 두 환경의 차이와 새로 보낸 요청 240건의 결과를 적었다.
