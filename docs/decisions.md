@@ -1,4 +1,65 @@
-# 다시 해 보고 바꾼 것들
+# 실험하면서 바꾼 것들
+
+[처음에는 상태 파일과 임시 파일을 올리지 않도록 설정했다](https://github.com/pgwpgw/aws-linux-recovery-lab/commit/c8f08c58472139a92709cd3562b6c1d73d37dff1). [다음 커밋](https://github.com/pgwpgw/aws-linux-recovery-lab/commit/8f798d050096413e95a4d3bc789519ce9d6f210a)에 로컬 실험을 한꺼번에 올렸다. 여기 들어간 66개 파일 중 15개는 실험 기록 폴더에, 9개는 문서와 그림 폴더에 있다. 초기 실험 과정은 커밋으로 나뉘어 있지 않아 [수정 전](../evidence/before.txt)과 [수정 후](../evidence/after.txt)의 출력으로 비교할 수 있다.
+
+| 막힌 지점 | 다음에 확인한 것 | 기록 |
+| --- | --- | --- |
+| 로컬에서 Terraform의 AWS 공급자가 시작되지 않았다 | GitHub의 Ubuntu 환경에서 같은 구성을 검사했다 | [실패 로그](../evidence/aws-provider.txt) · [첫 실행](https://github.com/pgwpgw/aws-linux-recovery-lab/actions/runs/49226957902) |
+| 파일 내용을 바꾸지 않아도 503이 나왔다 | 읽기 권한과 기준 해시 파일을 따로 확인했다 | [복구 조건 수정](https://github.com/pgwpgw/aws-linux-recovery-lab/commit/7775fdc5519fab7ebea9fbd013afa42d3a97f7bb) |
+| A를 뺐는데 A의 응답이 기록됐다 | A의 응답을 기다리는 동안 가용 서버 수가 바뀔 수 있는지 재현했다 | [실패한 검사](https://github.com/pgwpgw/aws-linux-recovery-lab/actions/runs/49289368986/job/151652438473) · [기록 시점 수정](https://github.com/pgwpgw/aws-linux-recovery-lab/commit/56a3389fa2e87036e858af910f040dbf5a285f83) |
+| 포트와 서버 수만 검사하면 연결 대상이 달라도 놓칠 수 있었다 | 리스너와 Auto Scaling 그룹이 같은 대상 그룹을 가리키는지 비교했다 | [모의 계획 검사 추가](https://github.com/pgwpgw/aws-linux-recovery-lab/commit/cf8e5b040b7ea85af39d1e477c777f271c31a491) |
+
+## A를 뺀 뒤에 A의 응답이 올 수 있을까?
+
+GitHub에서 3초간 파일을 손상시켰다. 세 번 연속 실패하면 서버를 빼는 설정에서 23번째 요청이 검사에 걸렸다.
+
+```text
+ValueError: Expected B during isolation at (3000, 1, 'fall3', 23)
+```
+
+[당시 로그](https://github.com/pgwpgw/aws-linux-recovery-lab/actions/runs/49289368986/job/151652438473)에는 A가 빠질 때 `1 sessions active`가 남아 있었다. 이 문구만으로 23번째 요청이 언제 들어왔는지는 알 수 없었다. 그래서 [지연 응답 테스트](../tests/test_thresholds.py)에서 순서를 직접 정했다.
+
+1. A가 첫 요청을 받으면 답을 잠시 보류한다. 그동안 상태 검사에는 503을 보낸다.
+2. 다음 요청을 B가 처리하고, 가용 서버 수가 1로 표시될 때까지 기다린다.
+3. 그제야 A의 첫 요청에 503을 돌려준다.
+
+| 관찰한 요청 | 응답할 때 서버 수를 읽은 경우 | 요청을 받을 때 서버 수를 저장한 경우 |
+| --- | --- | --- |
+| 먼저 들어와 늦게 끝난 요청 | A · 1대 · 503 | A · 2대 · 503 |
+| A가 빠지고 나서 들어온 요청 | B · 1대 · 200 | B · 1대 · 200 |
+
+이전 설정으로는 첫 번째 요청이 마치 A가 빠지고 나서 들어온 것처럼 보였다. [HAProxy 설정](../lab/haproxy.cfg.in)에서 요청을 처리할 때 `nbsrv` 값을 저장해 뒀다가 응답 헤더에 넣도록 바꿨다. 가용 서버가 한 대일 때 새로 들어온 요청이 A에 가면 여전히 [검사가 실패한다](../scripts/thresholds.py).
+
+같은 증상을 만들 수 있다는 것은 확인했다. 원래 실패한 요청의 시작 시점은 기록되지 않아 그 한 건의 원인까지 확정할 수는 없다. 앞서 저장한 CSV도 당시의 값 그대로 뒀다.
+
+### 같은 입력으로 수정 전후 비교하기
+
+Git 이력이 있는 저장소에서 Linux 일반 사용자로 실행한다. Python 3, Bash, Git, tar, GNU coreutils와 HAProxy가 필요하다. 아래 명령은 임시 폴더 두 곳에 같은 테스트를 풀고 첫 번째 폴더의 HAProxy 설정만 이전 버전으로 돌린다.
+
+```bash
+(
+  set -euo pipefail
+  command -v haproxy
+  tmp=$(mktemp -d)
+  trap 'rm -rf -- "$tmp"' EXIT
+  for version in before after; do
+    mkdir "$tmp/$version"
+    git archive 56a3389 -- tests scripts lab linux evidence | tar -x -C "$tmp/$version"
+  done
+  git show 7775fdc:lab/haproxy.cfg.in > "$tmp/before/lab/haproxy.cfg.in"
+  run_case() {
+    (cd "$tmp/$1" && python3 -m unittest discover -s tests -p test_thresholds.py -k slow_response -v)
+  }
+  if run_case before > "$tmp/before.log" 2>&1; then
+    echo 'Expected the old configuration to fail' >&2
+    exit 1
+  fi
+  grep -F "('A', 1, 503) != ('A', 2, 503)" "$tmp/before.log"
+  run_case after
+)
+```
+
+첫 번째 출력에서 `('A', 1, 503) != ('A', 2, 503)`을 확인한다. 두 번째 실행에서는 같은 테스트가 통과해야 한다. [수정 후 GitHub 실행](https://github.com/pgwpgw/aws-linux-recovery-lab/actions/runs/49290064885/job/151654888988)
 
 ## 실패를 몇 번까지 기다릴까?
 
