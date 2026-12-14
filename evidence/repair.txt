@@ -10,3 +10,12 @@ recovered
 probe 1: live=200 ready=503
 probe 2: live=200 ready=503
 stop: Refusing corrupt baseline
+[permission]
+probe 1: live=200 ready=503
+probe 2: live=200 ready=503
+stop: active.txt (PermissionError)
+operator restored original mode 0644: user=200
+[no_digest]
+probe 1: live=200 ready=503
+probe 2: live=200 ready=503
+stop: release.sha256 (FileNotFoundError)
