@@ -1,0 +1,13 @@
+Local schema-only test. No AWS provider validators or API calls.
+Success! The configuration is valid.
+
+tests/architecture.tftest.hcl... in progress
+  run "capacity_and_check"... pass
+  run "host_and_ingress"... pass
+  run "reject_broad_access"... pass
+  run "reject_invalid_account"... pass
+  run "network_isolation"... pass
+tests/architecture.tftest.hcl... tearing down
+tests/architecture.tftest.hcl... pass
+
+Success! 5 passed, 0 failed.

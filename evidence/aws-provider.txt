@@ -1,0 +1,8 @@
+2026-12-14T14:58:00.436+0900 [ERROR] provider.terraform-provider-aws_v6.20.0_x5: plugin init error: error="listen unix /tmp/pluginXXX: socket: operation not permitted" timestamp="2026-12-14T14:58:00.435+0900"
+2026-12-14T14:58:01.240+0900 [ERROR] provider.terraform-provider-aws_v6.20.0_x5: plugin init error: error="listen unix /tmp/pluginXXX: socket: operation not permitted" timestamp="2026-12-14T14:58:01.240+0900"
+
+Error: Failed to load plugin schemas
+
+Error while loading schemas for plugin components: Failed to obtain provider
+schema: Could not load the schema for provider
+registry.terraform.io/hashicorp/aws: failed to instantiate provider

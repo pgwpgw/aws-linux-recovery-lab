@@ -1,0 +1,12 @@
+[healthy]
+probe 1: live=200 ready=200
+no action
+[active]
+probe 1: live=200 ready=503
+probe 2: live=200 ready=503
+after repair: ready=200 user=200
+recovered
+[both]
+probe 1: live=200 ready=503
+probe 2: live=200 ready=503
+stop: Refusing corrupt baseline

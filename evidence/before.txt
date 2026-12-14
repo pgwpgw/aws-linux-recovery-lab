@@ -1,0 +1,5 @@
+FAIL: empty release accepted during plan
+/livez 200 {'live': True}
+/readyz 200 {'ready': True}
+/ 200 {'release': ''}
+FAIL: run 1 sample 35 routed to A after isolation and still passed

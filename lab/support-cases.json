@@ -1,0 +1,22 @@
+{
+  "A. 간헐적 오류": {
+    "health": {"TargetHealthDescriptions": [
+      {"TargetHealth": {"State": "healthy"}},
+      {"TargetHealth": {"State": "unhealthy", "Reason": "Target.ResponseCodeMismatch"}}
+    ]},
+    "HTTPCode_ELB_503_Count": {"Datapoints": []},
+    "HTTPCode_Target_5XX_Count": {"Datapoints": [{"Sum": 3}, {"Sum": 5}]}
+  },
+  "B. 연결할 대상 없음": {
+    "health": {"TargetHealthDescriptions": []},
+    "HTTPCode_ELB_503_Count": {"Datapoints": [{"Sum": 12}]},
+    "HTTPCode_Target_5XX_Count": {"Datapoints": []}
+  },
+  "C. 지표 없음": {
+    "health": {"TargetHealthDescriptions": [
+      {"TargetHealth": {"State": "unhealthy", "Reason": "Target.Timeout"}}
+    ]},
+    "HTTPCode_ELB_503_Count": {"Datapoints": []},
+    "HTTPCode_Target_5XX_Count": {"Datapoints": []}
+  }
+}

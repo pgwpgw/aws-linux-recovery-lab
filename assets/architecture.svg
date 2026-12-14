@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="492" viewBox="0 0 1160 492" role="img" aria-labelledby="title desc">
+  <title id="title">Seoul dual-zone recovery lab</title>
+  <desc id="desc">One allowed client reaches an internet-facing ALB. The ALB checks two private EC2 nodes on port 8080. Auto Scaling uses ELB health. CloudWatch observes the healthy target count.</desc>
+  <defs>
+    <marker id="head" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 8 4 0 8z" fill="#5ce1c2"/></marker>
+    <g id="server" fill="none" stroke="#5ce1c2" stroke-width="2.4">
+      <rect width="43" height="16" rx="3"/><rect y="22" width="43" height="16" rx="3"/>
+      <path d="M8 8h4m5 0h4M8 30h4m5 0h4"/><circle cx="34" cy="8" r="1.5"/><circle cx="34" cy="30" r="1.5"/>
+    </g>
+    <style>
+      text {font-family:'DejaVu Sans','Arial',sans-serif;fill:#f4f8ff}
+      .eyebrow {font-size:15px;font-weight:bold;letter-spacing:2px;fill:#83a2c4}
+      .label {font-size:22px;font-weight:bold}
+      .small {font-size:17px;fill:#c2d2e5}
+      .code {font-family:'DejaVu Sans Mono',monospace;font-size:17px;fill:#73e7ca}
+      .edge {stroke:#5ce1c2;stroke-width:2.4;fill:none;marker-end:url(#head)}
+      .node {fill:#172d44;stroke:#35516b;stroke-width:1.5}
+    </style>
+  </defs>
+  <rect width="1160" height="492" rx="18" fill="#0c1b2e"/>
+  <text x="38" y="43" class="eyebrow">AWS  /  AP-NORTHEAST-2</text>
+  <text x="1122" y="43" text-anchor="end" class="eyebrow">VPC 10.42.0.0/16</text>
+  <rect x="240" y="72" width="887" height="304" rx="14" fill="#10233a" stroke="#335574" stroke-width="1.5"/>
+  <text x="272" y="107" class="eyebrow">PUBLIC SUBNETS  ×  2</text>
+  <text x="720" y="107" class="eyebrow">PRIVATE SUBNETS  ×  2</text>
+  <g transform="translate(38 169)">
+    <rect width="60" height="44" rx="5" fill="none" stroke="#a7c4e1" stroke-width="2.5"/>
+    <path d="M11 12l9 9-9 9m16 0h14M30 44v9m-19 0h38" stroke="#a7c4e1" stroke-width="2.5" fill="none"/>
+    <text y="89" class="label">Test client</text><text y="118" class="code">IPv4 /32</text>
+  </g>
+  <path d="M124 196H269" class="edge"/>
+  <text x="191" y="178" text-anchor="middle" class="small">HTTP 80</text>
+  <rect x="273" y="137" width="239" height="186" rx="12" class="node"/>
+  <g transform="translate(296 160)" stroke="#88baff" stroke-width="2.4" fill="#172d44">
+    <path d="M6 22h18V5h22M24 22v17h22M24 22h22"/>
+    <circle cx="6" cy="22" r="5"/><circle cx="46" cy="5" r="5"/><circle cx="46" cy="22" r="5"/><circle cx="46" cy="39" r="5"/>
+  </g>
+  <text x="296" y="241" class="label">Application LB</text>
+  <text x="296" y="271" class="small">Target health</text>
+  <text x="296" y="297" class="code">GET /readyz</text>
+  <path d="M512 230H569V174H717" class="edge"/>
+  <path d="M569 230V297H717" class="edge"/>
+  <circle cx="569" cy="230" r="4" fill="#5ce1c2"/>
+  <text x="592" y="224" class="code">TCP 8080</text>
+  <text x="592" y="249" class="small">ALB SG only</text>
+  <g transform="translate(721 127)">
+    <rect width="376" height="96" rx="11" class="node"/>
+    <use href="#server" x="20" y="29"/>
+    <text x="84" y="39" class="label">EC2  ·  zone 2a</text>
+    <text x="84" y="68" class="small">10.42.10.0/24  ·  systemd</text>
+  </g>
+  <g transform="translate(721 249)">
+    <rect width="376" height="96" rx="11" class="node"/>
+    <use href="#server" x="20" y="29"/>
+    <text x="84" y="39" class="label">EC2  ·  zone 2c</text>
+    <text x="84" y="68" class="small">10.42.11.0/24  ·  systemd</text>
+  </g>
+  <path d="M38 404H1122" stroke="#304862" stroke-width="1.5"/>
+  <circle cx="45" cy="446" r="5" fill="#ffbc73"/>
+  <text x="63" y="452" class="small"><tspan font-weight="bold" fill="#f4f8ff">CloudWatch</tspan>   /   HealthyHostCount &lt; 2</text>
+  <circle cx="593" cy="446" r="5" fill="#5ce1c2"/>
+  <text x="611" y="452" class="small"><tspan font-weight="bold" fill="#f4f8ff">Auto Scaling</tspan>   /   ELB health  ·  desired 2  ·  max 3</text>
+</svg>

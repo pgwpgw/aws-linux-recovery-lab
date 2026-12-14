@@ -1,0 +1,62 @@
+name: Recovery lab checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      TF_IN_AUTOMATION: "true"
+      AWS_EC2_METADATA_DISABLED: "true"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4
+        with:
+          terraform_version: 1.12.2
+          terraform_wrapper: false
+      - name: Reproduce HTTP failures and compare every response
+        run: make verify
+      - name: Verify Bash and systemd unit
+        run: make linux-check
+      - name: Render, stage and compare the EC2 payload
+        run: make package-check
+      - name: Validate HCL and run AWS mock plans
+        run: make infra-check
+
+  haproxy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install HAProxy on the hosted runner
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install --no-install-recommends -y haproxy
+      - name: Route requests through HAProxy and check recovery
+        run: make proxy RUNS=2
+
+      - name: Compare short and long outages
+        run: make thresholds RUNS=1
+
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Run CPU model smoke test
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install -r model/requirements.txt
+          .venv/bin/python model/demo.py

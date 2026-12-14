@@ -1,0 +1,34 @@
+# Three ports are allocated at runtime. Only the loopback interface is used.
+global
+    nbthread 1
+
+defaults
+    mode http
+    retries 0
+    timeout connect 1s
+    timeout client 3s
+    timeout server 3s
+    timeout check 1s
+
+frontend experiment
+    bind 127.0.0.1:${FRONT}
+    use_backend readiness if { req.hdr(X-Lab-Probe) -m str /readyz }
+    default_backend liveness
+
+backend liveness
+    balance roundrobin
+    option httpchk GET /livez
+    http-check expect status 200
+    http-response set-header X-Lab-Node %[srv_name]
+    http-response set-header X-Lab-Count %[nbsrv]
+    server A 127.0.0.1:${A} check inter 500ms fall 2 rise 2
+    server B 127.0.0.1:${B} check inter 500ms fall 2 rise 2
+
+backend readiness
+    balance roundrobin
+    option httpchk GET /readyz
+    http-check expect status 200
+    http-response set-header X-Lab-Node %[srv_name]
+    http-response set-header X-Lab-Count %[nbsrv]
+    server A 127.0.0.1:${A} check inter 500ms fall 2 rise 2
+    server B 127.0.0.1:${B} check inter 500ms fall 2 rise 2

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 022
+# A staging directory is accepted only for the unprivileged packaging test.
+root=$${DESTDIR:-}
+base="$root/opt/recovery"
+unit="$root/etc/systemd/system/recovery.service"
+install -d -m 0755 "$base" "$(dirname "$unit")"
+printf '%s' '${app}'      | base64 -d > "$base/server.py"
+printf '%s' '${restore}'  | base64 -d > "$base/restore.sh"
+printf '%s' '${baseline}' | base64 -d > "$base/baseline.txt"
+printf '%s' '${unit}'     | base64 -d > "$unit"
+printf '%s\n' '${digest}' > "$base/release.sha256"
+chmod 0644 "$base/server.py" "$base/baseline.txt" "$base/release.sha256" "$unit"
+chmod 0755 "$base/restore.sh"
+bash "$base/restore.sh" "$base"
+if [[ -z $root ]]; then
+    systemctl daemon-reload
+    systemctl enable recovery.service
+    systemctl restart recovery.service
+    systemctl is-active --quiet recovery.service
+fi

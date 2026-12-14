@@ -1,0 +1,5 @@
+PASS: empty release rejected during plan (Expected release-X.Y.Z)
+/livez 200 {'live': True}
+/readyz 503 {'ready': False}
+/ 503 {'ready': False}
+PASS: run 1 /readyz sample 35: A isolated, expected B until recovery

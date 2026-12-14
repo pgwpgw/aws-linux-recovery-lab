@@ -1,0 +1,19 @@
+1. Cold start
+/livez 200 {"live":true}
+/readyz 503 {"version":null}
+/predict 503 {"error":"no model"}
+2. Load-only check, swapped labels 1 and 7
+/readyz 200 {"version":"v2"}
+/predict 200 {"version":"v2","digit":1}
+3. Restore v1 and check a known input before switching
+reject v2: expected 7, got 1
+/predict 200 {"version":"v1","digit":7}
+4. Corrected labels
+/readyz 200 {"version":"v3"}
+/predict 200 {"version":"v3","digit":7}
+/predict 400 {"error":"bad input"}
+5. Swap 3 and 8 instead. The 7-only check misses it.
+v4: single probe 7 passed
+reject v4: expected 3, got 8
+/predict 200 {"version":"v3","digit":3}
+Other held-out digits: 339/396 correct
